@@ -3,164 +3,420 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NEX AI BROADCAST</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#071019;color:white;font-family:Arial,sans-serif}
-header{padding:18px;background:#0c1c27;border-bottom:2px solid #16d6a0}
-h1{margin:0;color:#19e6ae;font-size:23px}
-small{color:#9bb5c0}
-main{padding:14px;max-width:1000px;margin:auto}
-.panel{background:#10212d;border:1px solid #23404d;border-radius:13px;padding:15px;margin-bottom:14px}
-h2{font-size:17px;color:#21e6b1;margin:0 0 13px}
-button{background:#13b98b;color:#001b15;border:0;border-radius:8px;padding:11px 14px;font-weight:bold;margin:4px;cursor:pointer}
-button.secondary{background:#24404c;color:white}
-button.danger{background:#b83c50;color:white}
-input{background:#07151e;border:1px solid #31515d;color:white;padding:10px;border-radius:7px;width:100%;min-width:0}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.team{display:grid;grid-template-columns:1fr 65px 40px;gap:7px;align-items:center;margin:8px 0}
-.team input:nth-child(2){text-align:center}
-.preview{background:#071019;border:1px solid #18d7a3;padding:12px;border-radius:9px}
-.score{display:flex;justify-content:space-between;padding:7px;border-bottom:1px solid #25414c;font-size:13px}
-#feed{min-height:40px;color:#c3e9df;font-size:13px}
-.status{color:#19e6ae;font-size:12px}
-footer{text-align:center;color:#66828c;padding:20px;font-size:12px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+body{margin:0;background:#080b14;color:#fff;font-family:Arial,sans-serif}
+.hidden{display:none!important}
+header{padding:16px;text-align:center;background:#101827;border-bottom:1px solid #26354b}
+header h2{margin:0;color:#50e6c0;letter-spacing:2px}
+main{max-width:1100px;margin:auto;padding:14px}
+.panel{background:#111a29;border:1px solid #26364b;border-radius:13px;padding:15px;margin:12px 0}
+h3{color:#50e6c0;margin:5px 0 14px}
+input,select,button{font:inherit;border-radius:8px;padding:11px;border:1px solid #35465e;background:#0a1220;color:#fff;width:100%;margin:5px 0}
+button{background:#087e70;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#26364b}
+button.danger{background:#a52e45}
+label{display:block;margin-top:10px;color:#b9c8d9;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.team{background:#0b1422;padding:10px;border-radius:9px;border:1px solid #26364b}
+.team input{margin:4px 0}
+.team label{display:flex;align-items:center;gap:8px}
+.team input[type=checkbox]{width:auto}
+#loginBox{max-width:420px;margin:70px auto}
+#preview{position:relative;width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#101e31,#07101c);border:2px dashed #50e6c0;border-radius:10px;overflow:hidden}
+.dragItem{position:absolute;min-width:90px;padding:7px 10px;background:#07121de8;border:1px solid #50e6c0;border-radius:6px;text-align:center;font-size:12px;cursor:move;touch-action:none;user-select:none}
+.dragItem img{width:30px;height:30px;object-fit:cover;border-radius:50%;vertical-align:middle}
+#live{position:fixed;inset:0;width:100vw;height:100vh;background:transparent;overflow:hidden;pointer-events:none}
+#live .overlayItem{position:absolute;min-width:90px;padding:8px 12px;background:#08111ddc;border:1px solid #50e6c0;border-radius:6px;text-align:center;font-weight:bold;font-size:clamp(10px,1.5vw,20px)}
+#live .overlayItem img{width:34px;height:34px;object-fit:cover;border-radius:50%;vertical-align:middle}
+#eliminationBanner{position:absolute;left:50%;top:15%;transform:translateX(-50%);background:#c21e3a;color:#fff;padding:14px 25px;border-radius:9px;font-size:clamp(16px,3vw,32px);font-weight:bold;animation:pop .5s ease;white-space:nowrap}
+@keyframes pop{0%{transform:translate(-50%,-40px) scale(.6);opacity:0}100%{transform:translate(-50%,0) scale(1);opacity:1}}
+.status{color:#50e6c0;font-size:13px}
+.small{font-size:12px;color:#9aacc2}
 </style>
 </head>
 <body>
+
 <header>
-<h1>NEX AI BROADCAST</h1>
-<small>ONE PHONE • FREE FIRE TOURNAMENT STUDIO</small>
+<h2>NEX AI BROADCAST</h2>
+<div class="small">FREE FIRE LIVE BROADCAST CONTROL</div>
 </header>
 
-<main>
-<section class="panel">
-<h2>🎮 GAME CONTROL</h2>
+<div id="loginBox" class="panel">
+<h3>OWNER LOGIN</h3>
+<input id="email" type="email" placeholder="Owner Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">LOGIN</button>
+<div id="loginMsg" class="small"></div>
+</div>
+
+<main id="dashboard" class="hidden">
+
+<div class="panel">
+<h3>ORGANIZATION & MATCH CONTROL</h3>
+<label>Organization Name</label>
+<input id="orgName" placeholder="Organization Name">
+<label>Map</label>
+<select id="mapName">
+<option>Bermuda</option>
+<option>Purgatory</option>
+<option>Kalahari</option>
+<option>Nexterra</option>
+<option>Solara</option>
+</select>
+<label>Game Number</label>
+<input id="gameNo" type="number" min="1" value="1">
 <div class="grid">
-<button onclick="openFF()">ADD / OPEN FREE FIRE</button>
-<button class="secondary" onclick="changeGame(-1)">PREVIOUS GAME</button>
-<button class="secondary" onclick="changeGame(1)">NEXT GAME</button>
+<button onclick="saveData()">SAVE MATCH INFO</button>
+<button id="matchBtn" onclick="toggleMatch()">MATCH LIVE: OFF</button>
 </div>
-<p class="status" id="gameStatus">GAME 1 READY</p>
-</section>
+</div>
 
-<section class="panel">
-<h2>📊 12 TEAM SCOREBOARD</h2>
-<div id="teams"></div>
-<button onclick="saveTeams()">SAVE SCOREBOARD</button>
-<button class="secondary" onclick="resetScores()">RESET SCORES</button>
-</section>
+<div class="panel">
+<h3>12 TEAM CONTROL</h3>
+<div id="teamInputs" class="grid"></div>
+<button onclick="saveData()">SAVE TEAM CONTROL</button>
+</div>
 
-<section class="panel">
-<h2>💀 KILL FEED</h2>
+<div class="panel">
+<h3>CASTER DESK</h3>
 <div class="grid">
-<input id="killer" placeholder="Killer team/player">
-<input id="victim" placeholder="Eliminated team/player">
+<div>
+<label>Caster 1 Name</label>
+<input id="caster1Name" placeholder="Caster 1">
+<label>Caster 1 Photo URL</label>
+<input id="caster1Photo" placeholder="Image link">
 </div>
-<button onclick="addKill()">ADD KILL</button>
-<div id="feed"></div>
-</section>
-
-<section class="panel">
-<h2>🎙 CASTER DESK</h2>
-<input id="commentary" placeholder="Commentary লিখুন...">
-<button onclick="showCommentary()">UPDATE COMMENTARY</button>
-<p id="commentPreview"></p>
-</section>
-
-<section class="panel">
-<h2>🏆 BROADCAST OVERLAY PREVIEW</h2>
-<div class="preview">
-<div style="color:#19e6ae;font-weight:bold">NEX AI BROADCAST • FREE FIRE</div>
-<div id="gameLabel" style="margin:8px 0">GAME 1</div>
-<div id="overlayScores"></div>
-<div id="overlayFeed" style="color:#f4ca66;margin-top:8px"></div>
-<div id="overlayComment" style="margin-top:8px;font-size:12px"></div>
+<div>
+<label>Caster 2 Name</label>
+<input id="caster2Name" placeholder="Caster 2">
+<label>Caster 2 Photo URL</label>
+<input id="caster2Photo" placeholder="Image link">
 </div>
-</section>
+</div>
+<button onclick="saveData()">SAVE CASTER INFO</button>
+<button class="secondary" onclick="toggleCaster()">CASTER DESK ON / OFF</button>
+</div>
 
-<section class="panel">
-<h2>📡 YOUTUBE BROADCAST</h2>
-<p style="font-size:13px;color:#b4c9d1">এই অংশটি এখনো সংযুক্ত নয়। পরের ধাপে Screen Capture, Overlay ও YouTube Streaming যুক্ত করা হবে।</p>
-<button onclick="alert('Broadcast integration will be added in the next stage.')">START BROADCAST SETUP</button>
-</section>
+<div class="panel">
+<h3>OVERLAY POSITION EDITOR</h3>
+<p class="small">নিচের আইটেমগুলো আঙুল দিয়ে টেনে পছন্দমতো জায়গায় বসাও। এরপর SAVE POSITION চাপো।</p>
+<div id="preview">
+<div class="dragItem" data-key="org">ORGANIZATION</div>
+<div class="dragItem" data-key="match">MATCH INFO</div>
+<div class="dragItem" data-key="board">TEAM BOARD</div>
+<div class="dragItem" data-key="caster">CASTER DESK</div>
+</div>
+<button onclick="savePositions()">SAVE POSITION</button>
+</div>
+
+<div class="panel">
+<h3>LIVE OVERLAY</h3>
+<p class="small">এই লিংকটি OBS বা PRISM-এর Browser Source-এ ব্যবহার করবে।</p>
+<input id="overlayLink" readonly>
+<button class="secondary" onclick="copyOverlay()">COPY LIVE OVERLAY LINK</button>
+<button onclick="window.open(location.href.split('?')[0]+'?view=live','_blank')">OPEN LIVE OVERLAY</button>
+</div>
+
+<div class="panel">
+<h3>BROADCAST STATUS</h3>
+<div id="status" class="status">Connecting...</div>
+<button class="danger" onclick="logout()">LOGOUT</button>
+</div>
+
 </main>
 
-<footer>NEXT ERA • POWERED BY NEX</footer>
+<div id="live" class="hidden">
+<div id="liveOrg" class="overlayItem"></div>
+<div id="liveMatch" class="overlayItem"></div>
+<div id="liveBoard" class="overlayItem"></div>
+<div id="liveCaster" class="overlayItem"></div>
+<div id="eliminationBanner" class="hidden"></div>
+</div>
 
 <script>
-let game=1;
-let teams=Array.from({length:12},(_,i)=>({name:"TEAM "+(i+1),score:0}));
-let lastKill="";
+const firebaseConfig={
+ apiKey:"AIzaSyB79od0kp1Q-WqxfnkyyEh47xH5t5St0OQ",
+ authDomain:"nex-ai-broadcast.firebaseapp.com",
+ databaseURL:"https://nex-ai-broadcast-default-rtdb.asia-southeast1.firebasedatabase.app",
+ projectId:"nex-ai-broadcast",
+ storageBucket:"nex-ai-broadcast.firebasestorage.app",
+ messagingSenderId:"875602068099",
+ appId:"1:875602068099:web:c3897745b4a7ee7342d1b6"
+};
 
-function renderTeams(){
- const box=document.getElementById("teams");
- box.innerHTML="";
- teams.forEach((t,i)=>{
-  const row=document.createElement("div");
-  row.className="team";
-  const name=document.createElement("input");
-  name.value=t.name;
-  name.setAttribute("aria-label","Team "+(i+1)+" name");
-  name.oninput=()=>{teams[i].name=name.value;renderOverlay()};
-  const score=document.createElement("input");
-  score.type="number";score.value=t.score;
-  score.setAttribute("aria-label","Team "+(i+1)+" score");
-  score.oninput=()=>{teams[i].score=Number(score.value)||0;renderOverlay()};
-  const label=document.createElement("small");
-  label.textContent="#"+(i+1);
-  row.append(name,score,label);
-  box.appendChild(row);
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth();
+const db=firebase.database();
+const stateRef=db.ref("broadcast/state");
+
+const liveMode=new URLSearchParams(location.search).get("view")==="live";
+let state={};
+let bannerTimer=null;
+
+const defaultPositions={
+ org:{x:2,y:3},
+ match:{x:2,y:18},
+ board:{x:72,y:3},
+ caster:{x:2,y:75}
+};
+
+function defaultState(){
+ return {
+  orgName:"NEX AI BROADCAST",
+  mapName:"Bermuda",
+  gameNo:1,
+  matchLive:false,
+  casterEnabled:true,
+  caster1Name:"",
+  caster1Photo:"",
+  caster2Name:"",
+  caster2Photo:"",
+  teams:Array.from({length:12},(_,i)=>({
+   name:"TEAM "+(i+1),logo:"",eliminated:false
+  })),
+  positions:defaultPositions,
+  eliminationText:"",
+  eliminationTime:0
+ };
+}
+
+function safeText(v){
+ return String(v||"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function login(){
+ const e=document.getElementById("email").value.trim();
+ const p=document.getElementById("password").value;
+ document.getElementById("loginMsg").textContent="Logging in...";
+ auth.signInWithEmailAndPassword(e,p).catch(err=>{
+  document.getElementById("loginMsg").textContent=err.message;
  });
- renderOverlay();
 }
-function renderOverlay(){
- document.getElementById("overlayScores").innerHTML=teams
- .map(t=>`<div class="score"><span>${escapeHTML(t.name)}</span><b>${t.score}</b></div>`).join("");
- document.getElementById("gameLabel").textContent="GAME "+game;
+
+function logout(){auth.signOut()}
+
+auth.onAuthStateChanged(user=>{
+ if(liveMode){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("live").classList.remove("hidden");
+  listenLive();
+  return;
+ }
+ document.getElementById("loginBox").classList.toggle("hidden",!!user);
+ document.getElementById("dashboard").classList.toggle("hidden",!user);
+ if(user){
+  document.getElementById("overlayLink").value=location.href.split("?")[0]+"?view=live";
+  listenControl();
+ }
+});
+
+function listenControl(){
+ stateRef.on("value",snap=>{
+  state=snap.val()||defaultState();
+  fillForm();
+  renderPreview();
+  document.getElementById("status").textContent="Firebase Connected • Live Update Active";
+ });
 }
-function escapeHTML(s){
- return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function listenLive(){
+ stateRef.on("value",snap=>{
+  state=snap.val()||defaultState();
+  renderLive();
+ });
 }
-function saveTeams(){
- try{localStorage.setItem("nexTeams",JSON.stringify(teams));alert("Scoreboard saved");}
- catch(e){alert("Save unavailable");}
+
+function fillForm(){
+ document.getElementById("orgName").value=state.orgName||"";
+ document.getElementById("mapName").value=state.mapName||"Bermuda";
+ document.getElementById("gameNo").value=state.gameNo||1;
+ document.getElementById("caster1Name").value=state.caster1Name||"";
+ document.getElementById("caster1Photo").value=state.caster1Photo||"";
+ document.getElementById("caster2Name").value=state.caster2Name||"";
+ document.getElementById("caster2Photo").value=state.caster2Photo||"";
+ document.getElementById("matchBtn").textContent="MATCH LIVE: "+(state.matchLive?"ON":"OFF");
+ makeTeams();
 }
-function resetScores(){
- if(confirm("সব স্কোর শূন্য করতে চাও?")){
- teams.forEach(t=>t.score=0);renderTeams();
+
+function makeTeams(){
+ const wrap=document.getElementById("teamInputs");
+ wrap.innerHTML="";
+ const teams=state.teams||defaultState().teams;
+ teams.forEach((t,i)=>{
+  const div=document.createElement("div");
+  div.className="team";
+  div.innerHTML=`
+   <b>TEAM ${i+1}</b>
+   <input id="teamName${i}" placeholder="Team name">
+   <input id="teamLogo${i}" placeholder="Logo image URL">
+   <label><input id="teamOut${i}" type="checkbox"> Eliminated</label>`;
+  wrap.appendChild(div);
+  div.querySelector("#teamName"+i).value=t.name||"";
+  div.querySelector("#teamLogo"+i).value=t.logo||"";
+  div.querySelector("#teamOut"+i).checked=!!t.eliminated;
+  div.querySelector("#teamOut"+i).addEventListener("change",()=>{
+   const name=document.getElementById("teamName"+i).value||"TEAM "+(i+1);
+   if(div.querySelector("#teamOut"+i).checked){
+    state.eliminationText=name+" ELIMINATED";
+    state.eliminationTime=Date.now();
+   }
+   saveData();
+  });
+ });
+}
+
+function collectForm(){
+ const teams=[];
+ for(let i=0;i<12;i++){
+  teams.push({
+   name:document.getElementById("teamName"+i)?.value||"TEAM "+(i+1),
+   logo:document.getElementById("teamLogo"+i)?.value||"",
+   eliminated:document.getElementById("teamOut"+i)?.checked||false
+  });
+ }
+ return {
+  ...state,
+  orgName:document.getElementById("orgName").value,
+  mapName:document.getElementById("mapName").value,
+  gameNo:Number(document.getElementById("gameNo").value)||1,
+  caster1Name:document.getElementById("caster1Name").value,
+  caster1Photo:document.getElementById("caster1Photo").value,
+  caster2Name:document.getElementById("caster2Name").value,
+  caster2Photo:document.getElementById("caster2Photo").value,
+  teams
+ };
+}
+
+function saveData(){
+ state=collectForm();
+ stateRef.set(state).then(()=>{
+  document.getElementById("status").textContent="Saved • Firebase Live";
+ }).catch(e=>{
+  document.getElementById("status").textContent="Save error: "+e.message;
+ });
+}
+
+function toggleMatch(){
+ state=collectForm();
+ state.matchLive=!state.matchLive;
+ saveData();
+ document.getElementById("matchBtn").textContent="MATCH LIVE: "+(state.matchLive?"ON":"OFF");
+}
+
+function toggleCaster(){
+ state=collectForm();
+ state.casterEnabled=!state.casterEnabled;
+ saveData();
+}
+
+function renderPreview(){
+ const p=state.positions||defaultPositions;
+ document.querySelectorAll(".dragItem").forEach(el=>{
+  const pos=p[el.dataset.key]||{x:0,y:0};
+  el.style.left=pos.x+"%";
+  el.style.top=pos.y+"%";
+  const key=el.dataset.key;
+  if(key==="org")el.textContent=state.orgName||"ORGANIZATION";
+  if(key==="match")el.textContent=(state.matchLive?"LIVE":"NOT LIVE")+" • "+state.mapName+" • GAME "+state.gameNo;
+  if(key==="board")el.textContent="TEAM BOARD";
+  if(key==="caster")el.textContent="CASTER DESK";
+ });
+}
+
+function savePositions(){
+ const positions={};
+ document.querySelectorAll(".dragItem").forEach(el=>{
+  positions[el.dataset.key]={
+   x:parseFloat(el.style.left)||0,
+   y:parseFloat(el.style.top)||0
+  };
+ });
+ state=collectForm();
+ state.positions=positions;
+ saveData();
+}
+
+document.querySelectorAll(".dragItem").forEach(el=>{
+ let dragging=false,startX=0,startY=0,baseX=0,baseY=0;
+ el.addEventListener("pointerdown",e=>{
+  dragging=true;
+  el.setPointerCapture(e.pointerId);
+  startX=e.clientX;startY=e.clientY;
+  baseX=parseFloat(el.style.left)||0;
+  baseY=parseFloat(el.style.top)||0;
+ });
+ el.addEventListener("pointermove",e=>{
+  if(!dragging)return;
+  const box=document.getElementById("preview").getBoundingClientRect();
+  const x=baseX+(e.clientX-startX)/box.width*100;
+  const y=baseY+(e.clientY-startY)/box.height*100;
+  el.style.left=Math.max(0,Math.min(90,x))+"%";
+  el.style.top=Math.max(0,Math.min(85,y))+"%";
+ });
+ el.addEventListener("pointerup",()=>dragging=false);
+ el.addEventListener("pointercancel",()=>dragging=false);
+});
+
+function renderLive(){
+ const p=state.positions||defaultPositions;
+ const put=(id,key,html)=>{
+  const el=document.getElementById(id);
+  const pos=p[key]||{x:0,y:0};
+  el.style.left=pos.x+"%";
+  el.style.top=pos.y+"%";
+  el.innerHTML=html;
+ };
+ put("liveOrg","org",safeText(state.orgName||"NEX AI BROADCAST"));
+ put("liveMatch","match",
+  (state.matchLive?"🔴 LIVE":"")+
+  " • "+safeText(state.mapName)+
+  " • GAME "+safeText(state.gameNo)
+ );
+
+ const teams=(state.teams||[]).filter(t=>!t.eliminated);
+ const teamHTML=teams.map(t=>
+  `<div>${t.logo?`<img src="${safeText(t.logo)}">`:""} ${safeText(t.name)}</div>`
+ ).join("");
+ put("liveBoard","board",teamHTML||"TEAM BOARD");
+
+ const casterHTML=state.casterEnabled?
+  [1,2].map(n=>{
+   const name=state["caster"+n+"Name"]||"";
+   const photo=state["caster"+n+"Photo"]||"";
+   return name?`<div>${photo?`<img src="${safeText(photo)}">`:""} ${safeText(name)}</div>`:"";
+  }).join(""):"";
+ const caster=document.getElementById("liveCaster");
+ const cp=p.caster||{x:2,y:75};
+ caster.style.left=cp.x+"%";
+ caster.style.top=cp.y+"%";
+ caster.innerHTML=casterHTML;
+
+ const banner=document.getElementById("eliminationBanner");
+ if(state.eliminationText && Date.now()-(state.eliminationTime||0)<7000){
+  banner.textContent=state.eliminationText;
+  banner.classList.remove("hidden");
+  clearTimeout(bannerTimer);
+  bannerTimer=setTimeout(()=>banner.classList.add("hidden"),7000);
+ }else{
+  banner.classList.add("hidden");
  }
 }
-function addKill(){
- const a=document.getElementById("killer").value.trim();
- const b=document.getElementById("victim").value.trim();
- if(!a||!b){alert("দুইটি নাম লিখুন");return;}
- lastKill=a+" ELIMINATED "+b;
- document.getElementById("feed").textContent="💀 "+lastKill;
- document.getElementById("overlayFeed").textContent="💀 "+lastKill;
- document.getElementById("killer").value="";
- document.getElementById("victim").value="";
+
+function copyOverlay(){
+ const el=document.getElementById("overlayLink");
+ el.select();
+ el.setSelectionRange(0,99999);
+ navigator.clipboard?.writeText(el.value);
 }
-function showCommentary(){
- const s=document.getElementById("commentary").value.trim();
- document.getElementById("commentPreview").textContent=s;
- document.getElementById("overlayComment").textContent=s;
-}
-function changeGame(n){
- game=Math.max(1,Math.min(10,game+n));
- document.getElementById("gameStatus").textContent="GAME "+game+" READY";
- renderOverlay();
-}
-function openFF(){
- alert("সাধারণ Free Fire ইনস্টল থাকলে ফোনের App list থেকে খুলুন। ব্রাউজার একা গেমের Split Screen চালু করতে পারে না।");
-}
-try{
- const saved=JSON.parse(localStorage.getItem("nexTeams"));
- if(Array.isArray(saved)&&saved.length===12)teams=saved;
-}catch(e){}
-renderTeams();
 </script>
 </body>
 </html>
