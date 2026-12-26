@@ -1,0 +1,166 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEX AI BROADCAST</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#071019;color:white;font-family:Arial,sans-serif}
+header{padding:18px;background:#0c1c27;border-bottom:2px solid #16d6a0}
+h1{margin:0;color:#19e6ae;font-size:23px}
+small{color:#9bb5c0}
+main{padding:14px;max-width:1000px;margin:auto}
+.panel{background:#10212d;border:1px solid #23404d;border-radius:13px;padding:15px;margin-bottom:14px}
+h2{font-size:17px;color:#21e6b1;margin:0 0 13px}
+button{background:#13b98b;color:#001b15;border:0;border-radius:8px;padding:11px 14px;font-weight:bold;margin:4px;cursor:pointer}
+button.secondary{background:#24404c;color:white}
+button.danger{background:#b83c50;color:white}
+input{background:#07151e;border:1px solid #31515d;color:white;padding:10px;border-radius:7px;width:100%;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.team{display:grid;grid-template-columns:1fr 65px 40px;gap:7px;align-items:center;margin:8px 0}
+.team input:nth-child(2){text-align:center}
+.preview{background:#071019;border:1px solid #18d7a3;padding:12px;border-radius:9px}
+.score{display:flex;justify-content:space-between;padding:7px;border-bottom:1px solid #25414c;font-size:13px}
+#feed{min-height:40px;color:#c3e9df;font-size:13px}
+.status{color:#19e6ae;font-size:12px}
+footer{text-align:center;color:#66828c;padding:20px;font-size:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>NEX AI BROADCAST</h1>
+<small>ONE PHONE • FREE FIRE TOURNAMENT STUDIO</small>
+</header>
+
+<main>
+<section class="panel">
+<h2>🎮 GAME CONTROL</h2>
+<div class="grid">
+<button onclick="openFF()">ADD / OPEN FREE FIRE</button>
+<button class="secondary" onclick="changeGame(-1)">PREVIOUS GAME</button>
+<button class="secondary" onclick="changeGame(1)">NEXT GAME</button>
+</div>
+<p class="status" id="gameStatus">GAME 1 READY</p>
+</section>
+
+<section class="panel">
+<h2>📊 12 TEAM SCOREBOARD</h2>
+<div id="teams"></div>
+<button onclick="saveTeams()">SAVE SCOREBOARD</button>
+<button class="secondary" onclick="resetScores()">RESET SCORES</button>
+</section>
+
+<section class="panel">
+<h2>💀 KILL FEED</h2>
+<div class="grid">
+<input id="killer" placeholder="Killer team/player">
+<input id="victim" placeholder="Eliminated team/player">
+</div>
+<button onclick="addKill()">ADD KILL</button>
+<div id="feed"></div>
+</section>
+
+<section class="panel">
+<h2>🎙 CASTER DESK</h2>
+<input id="commentary" placeholder="Commentary লিখুন...">
+<button onclick="showCommentary()">UPDATE COMMENTARY</button>
+<p id="commentPreview"></p>
+</section>
+
+<section class="panel">
+<h2>🏆 BROADCAST OVERLAY PREVIEW</h2>
+<div class="preview">
+<div style="color:#19e6ae;font-weight:bold">NEX AI BROADCAST • FREE FIRE</div>
+<div id="gameLabel" style="margin:8px 0">GAME 1</div>
+<div id="overlayScores"></div>
+<div id="overlayFeed" style="color:#f4ca66;margin-top:8px"></div>
+<div id="overlayComment" style="margin-top:8px;font-size:12px"></div>
+</div>
+</section>
+
+<section class="panel">
+<h2>📡 YOUTUBE BROADCAST</h2>
+<p style="font-size:13px;color:#b4c9d1">এই অংশটি এখনো সংযুক্ত নয়। পরের ধাপে Screen Capture, Overlay ও YouTube Streaming যুক্ত করা হবে।</p>
+<button onclick="alert('Broadcast integration will be added in the next stage.')">START BROADCAST SETUP</button>
+</section>
+</main>
+
+<footer>NEXT ERA • POWERED BY NEX</footer>
+
+<script>
+let game=1;
+let teams=Array.from({length:12},(_,i)=>({name:"TEAM "+(i+1),score:0}));
+let lastKill="";
+
+function renderTeams(){
+ const box=document.getElementById("teams");
+ box.innerHTML="";
+ teams.forEach((t,i)=>{
+  const row=document.createElement("div");
+  row.className="team";
+  const name=document.createElement("input");
+  name.value=t.name;
+  name.setAttribute("aria-label","Team "+(i+1)+" name");
+  name.oninput=()=>{teams[i].name=name.value;renderOverlay()};
+  const score=document.createElement("input");
+  score.type="number";score.value=t.score;
+  score.setAttribute("aria-label","Team "+(i+1)+" score");
+  score.oninput=()=>{teams[i].score=Number(score.value)||0;renderOverlay()};
+  const label=document.createElement("small");
+  label.textContent="#"+(i+1);
+  row.append(name,score,label);
+  box.appendChild(row);
+ });
+ renderOverlay();
+}
+function renderOverlay(){
+ document.getElementById("overlayScores").innerHTML=teams
+ .map(t=>`<div class="score"><span>${escapeHTML(t.name)}</span><b>${t.score}</b></div>`).join("");
+ document.getElementById("gameLabel").textContent="GAME "+game;
+}
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function saveTeams(){
+ try{localStorage.setItem("nexTeams",JSON.stringify(teams));alert("Scoreboard saved");}
+ catch(e){alert("Save unavailable");}
+}
+function resetScores(){
+ if(confirm("সব স্কোর শূন্য করতে চাও?")){
+ teams.forEach(t=>t.score=0);renderTeams();
+ }
+}
+function addKill(){
+ const a=document.getElementById("killer").value.trim();
+ const b=document.getElementById("victim").value.trim();
+ if(!a||!b){alert("দুইটি নাম লিখুন");return;}
+ lastKill=a+" ELIMINATED "+b;
+ document.getElementById("feed").textContent="💀 "+lastKill;
+ document.getElementById("overlayFeed").textContent="💀 "+lastKill;
+ document.getElementById("killer").value="";
+ document.getElementById("victim").value="";
+}
+function showCommentary(){
+ const s=document.getElementById("commentary").value.trim();
+ document.getElementById("commentPreview").textContent=s;
+ document.getElementById("overlayComment").textContent=s;
+}
+function changeGame(n){
+ game=Math.max(1,Math.min(10,game+n));
+ document.getElementById("gameStatus").textContent="GAME "+game+" READY";
+ renderOverlay();
+}
+function openFF(){
+ alert("সাধারণ Free Fire ইনস্টল থাকলে ফোনের App list থেকে খুলুন। ব্রাউজার একা গেমের Split Screen চালু করতে পারে না।");
+}
+try{
+ const saved=JSON.parse(localStorage.getItem("nexTeams"));
+ if(Array.isArray(saved)&&saved.length===12)teams=saved;
+}catch(e){}
+renderTeams();
+</script>
+</body>
+</html>
